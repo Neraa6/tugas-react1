@@ -1,37 +1,65 @@
-import { greetUser, addUser, User, Admin } from "./utils.js";
+import { combineData } from './utils.js';
 
-const users = [];
+const form = document.getElementById('dataForm');
+const nameInput = document.getElementById('name');
+const ageInput = document.getElementById('age');
+const dataList = document.getElementById('dataList');
 
-document.getElementById("submitBtn").addEventListener("click", async () => {
-    const name = document.getElementById("name").value;
-    const age = document.getElementById("age").value;
-    const role = document.getElementById("role").value;
-    const output = document.getElementById("output");
+let allData = [];
+let editIndex = null;
 
-    try {
-        let greeting = greetUser(name);
-        let addResult = await addUser(name);
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  
+  const name = nameInput.value.trim();
+  const age = ageInput.value.trim();
 
-        const userObj = new User(name, age);
-        const adminObj = new Admin(name, age, role);
+  if (!name || !age) return;
 
-        users.push({ name, age, role });
+  if (editIndex !== null) {
+    // Mode edit
+    allData[editIndex] = combineData(name, age);
+    editIndex = null;
+    form.querySelector('button').textContent = 'Tambah';
+    form.querySelector('button').className = 'add';
+  } else {
+    // Mode tambah
+    allData.push(combineData(name, age));
+  }
 
-        output.innerHTML = `
-      <p>${greeting}</p>
-      <p>${addResult}</p>
-      <p>${adminObj.info()}</p>
-      <hr>
-      <h4>Daftar Semua User:</h4>
-      ${users
-                .map((u, i) => {
-
-                    const { name, age, role } = u;
-                    return `<p>${i + 1}. ${name} - ${age} tahun - Role: ${role}</p>`;
-                })
-                .join("")}
-    `;
-    } catch (err) {
-        output.innerHTML = `<p style="color:red;">${err}</p>`;
-    }
+  renderData();
+  nameInput.value = '';
+  ageInput.value = '';
 });
+
+function renderData() {
+  dataList.innerHTML = '';
+  allData.forEach((data, index) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <span>Nama: ${data.name} | Umur: ${data.age}</span>
+      <div class="actions">
+        <button class="edit">Edit</button>
+        <button class="delete">Hapus</button>
+      </div>
+    `;
+
+    // Event edit
+    card.querySelector('.edit').addEventListener('click', () => {
+      nameInput.value = data.name;
+      ageInput.value = data.age;
+      editIndex = index;
+      form.querySelector('button').textContent = 'Update';
+      form.querySelector('button').className = 'edit';
+    });
+
+    // Event hapus
+    card.querySelector('.delete').addEventListener('click', () => {
+      allData.splice(index, 1);
+      renderData();
+    });
+
+    dataList.appendChild(card);
+  });
+}
